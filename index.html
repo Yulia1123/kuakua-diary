@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>夸夸日记本 🎀</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --pink:#f472b6;--pink-light:#fce7f3;--pink-mid:#fbcfe8;
+  --purple:#a78bfa;--purple-light:#ede9fe;--purple-mid:#c4b5fd;
+  --text:#4a1942;--text-sub:#9d4edd;--text-muted:#c084fc;
+  --bg:#fff0f9;--card:#fff;--radius:20px;
+  --bubble-ai:#fce7f3;--bubble-user:#ede9fe;
+}
+html,body{height:100%;font-family:'Nunito',sans-serif;background:var(--bg);color:var(--text);overflow:hidden}
+body{background:linear-gradient(135deg,#fff0f9 0%,#faf5ff 50%,#fdf2f8 100%)}
+body::before{content:'';position:fixed;inset:0;background:
+  radial-gradient(circle at 15% 20%,rgba(244,114,182,.12) 0%,transparent 40%),
+  radial-gradient(circle at 85% 75%,rgba(167,139,250,.14) 0%,transparent 40%);
+  pointer-events:none;z-index:0}
+#app{position:relative;z-index:1;height:100vh;display:flex;flex-direction:column;max-width:480px;margin:0 auto}
+.hdr{padding:16px 20px 12px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.hdr-logo{font-family:'Ma Shan Zheng',cursive;font-size:24px;color:var(--pink);letter-spacing:1px}
+.hdr-logo span{color:var(--purple)}
+.tab-bar{display:flex;gap:4px;background:rgba(255,255,255,.75);border-radius:50px;padding:4px;border:1.5px solid var(--pink-mid);backdrop-filter:blur(8px)}
+.tab{font-size:12px;font-weight:700;padding:5px 14px;border-radius:50px;border:none;cursor:pointer;background:transparent;color:var(--text-muted);transition:all .2s;font-family:'Nunito',sans-serif}
+.tab.active{background:linear-gradient(135deg,var(--pink),var(--purple));color:#fff;box-shadow:0 2px 8px rgba(244,114,182,.4)}
+.page{display:none;flex:1;flex-direction:column;min-height:0}
+.page.active{display:flex}
+.chat-wrap{flex:1;overflow-y:auto;padding:12px 16px;display:flex;flex-direction:column;gap:10px;scroll-behavior:smooth}
+.chat-wrap::-webkit-scrollbar{width:4px}
+.chat-wrap::-webkit-scrollbar-thumb{background:var(--pink-mid);border-radius:4px}
+.msg{display:flex;gap:8px;align-items:flex-end;animation:popIn .25s ease}
+@keyframes popIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.msg.ai{flex-direction:row}
+.msg.user{flex-direction:row-reverse}
+.avatar{width:34px;height:34px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:18px;background:linear-gradient(135deg,var(--pink-mid),var(--purple-mid));border:2px solid #fff;box-shadow:0 2px 6px rgba(244,114,182,.3)}
+.bubble{max-width:78%;padding:11px 15px;border-radius:18px;font-size:14px;line-height:1.65;position:relative}
+.msg.ai .bubble{background:var(--bubble-ai);border-bottom-left-radius:4px;color:var(--text)}
+.msg.user .bubble{background:var(--bubble-user);border-bottom-right-radius:4px;color:var(--text)}
+.typing{display:flex;gap:5px;padding:12px 16px;background:var(--bubble-ai);border-radius:18px;border-bottom-left-radius:4px;width:fit-content}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--pink);animation:bounce .9s infinite}
+.dot:nth-child(2){animation-delay:.15s;background:var(--purple-mid)}
+.dot:nth-child(3){animation-delay:.3s;background:var(--text-muted)}
+@keyframes bounce{0%,80%,100%{transform:translateY(0)}40%{transform:translateY(-6px)}}
+.progress-bar{flex-shrink:0;padding:0 16px 8px;display:flex;align-items:center;gap:8px}
+.prog-track{flex:1;height:6px;background:var(--pink-light);border-radius:3px;overflow:hidden}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--pink),var(--purple));border-radius:3px;transition:width .5s ease}
+.prog-label{font-size:11px;color:var(--text-muted);font-weight:700;min-width:70px;text-align:right}
+.input-area{flex-shrink:0;padding:10px 16px 16px;display:flex;gap:8px;align-items:flex-end}
+.input-box{flex:1;background:#fff;border:2px solid var(--pink-mid);border-radius:18px;padding:10px 16px;font-size:14px;font-family:'Nunito',sans-serif;color:var(--text);resize:none;max-height:100px;outline:none;line-height:1.5;transition:border-color .2s}
+.input-box:focus{border-color:var(--pink)}
+.input-box::placeholder{color:var(--text-muted)}
+.send-btn{width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,var(--pink),var(--purple));border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 3px 10px rgba(244,114,182,.4);transition:transform .15s,box-shadow .15s}
+.send-btn:hover{transform:scale(1.08);box-shadow:0 5px 14px rgba(244,114,182,.5)}
+.send-btn svg{width:18px;height:18px;fill:#fff}
+.save-btn{flex-shrink:0;margin:0 16px 8px;padding:13px;background:linear-gradient(135deg,#f9a8d4,#c4b5fd);border:none;border-radius:14px;font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;color:#fff;cursor:pointer;display:none;align-items:center;justify-content:center;gap:6px;box-shadow:0 4px 14px rgba(244,114,182,.35);animation:popIn .3s ease;transition:transform .15s,opacity .15s}
+.save-btn:hover{transform:scale(1.02)}
+.save-btn:disabled{opacity:.7;cursor:not-allowed;transform:none}
+.save-btn.show{display:flex}
+.new-chat-btn{flex-shrink:0;margin:0 16px 4px;padding:8px;background:transparent;border:1.5px dashed var(--pink-mid);border-radius:12px;font-family:'Nunito',sans-serif;font-size:12px;font-weight:700;color:var(--text-muted);cursor:pointer;transition:all .2s;display:none}
+.new-chat-btn:hover{background:var(--pink-light);color:var(--pink)}
+.new-chat-btn.show{display:block}
+.diary-page{padding:16px;overflow-y:auto;flex:1}
+.diary-page::-webkit-scrollbar{width:4px}
+.diary-page::-webkit-scrollbar-thumb{background:var(--pink-mid);border-radius:4px}
+.cal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.cal-title{font-family:'Ma Shan Zheng',cursive;font-size:20px;color:var(--purple)}
+.cal-nav{width:32px;height:32px;border-radius:50%;border:2px solid var(--purple-mid);background:transparent;cursor:pointer;font-size:18px;color:var(--purple);display:flex;align-items:center;justify-content:center;transition:all .2s;line-height:1}
+.cal-nav:hover{background:var(--purple-light)}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:16px}
+.cal-day-label{text-align:center;font-size:11px;color:var(--text-muted);font-weight:700;padding:4px 0}
+.cal-day{aspect-ratio:1;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;cursor:pointer;transition:all .2s;color:var(--text-sub);position:relative}
+.cal-day:not(.empty):hover{background:var(--pink-light)}
+.cal-day.today{background:var(--purple-light);color:var(--purple);font-weight:800}
+.cal-day.has-entry::after{content:'';position:absolute;bottom:3px;left:50%;transform:translateX(-50%);width:5px;height:5px;border-radius:50%;background:var(--pink)}
+.cal-day.selected{background:linear-gradient(135deg,var(--pink),var(--purple)) !important;color:#fff !important;box-shadow:0 2px 8px rgba(244,114,182,.4)}
+.cal-day.selected::after{background:#fff !important}
+.cal-day.empty{cursor:default}
+.diary-card{background:#fff;border-radius:20px;padding:18px;border:1.5px solid var(--pink-mid);box-shadow:0 4px 20px rgba(244,114,182,.08);animation:popIn .3s ease}
+.diary-card-date{font-size:12px;color:var(--text-muted);font-weight:700;margin-bottom:6px}
+.diary-card-title{font-family:'Ma Shan Zheng',cursive;font-size:20px;color:var(--pink);margin-bottom:10px;line-height:1.3}
+.diary-card-mood{display:inline-flex;align-items:center;gap:6px;border-radius:50px;padding:4px 12px;font-size:12px;font-weight:700;margin-bottom:12px}
+.diary-card-body{font-size:14px;line-height:1.85;color:var(--text);white-space:pre-wrap}
+.diary-card-kuakua{background:linear-gradient(135deg,var(--purple-light),var(--pink-light));border-radius:14px;padding:13px 15px;margin-top:14px;font-size:13px;line-height:1.7;color:var(--text-sub);font-weight:600;border-left:3px solid var(--purple)}
+.no-entry{text-align:center;padding:50px 20px;color:var(--text-muted);font-size:14px;line-height:2}
+.no-entry .icon{font-size:44px;margin-bottom:10px}
+.stats-page{padding:16px;overflow-y:auto;flex:1}
+.stats-page::-webkit-scrollbar{width:4px}
+.stats-page::-webkit-scrollbar-thumb{background:var(--pink-mid);border-radius:4px}
+.stats-section-title{font-family:'Ma Shan Zheng',cursive;font-size:22px;color:var(--purple);margin-bottom:14px}
+.stat-card{background:#fff;border-radius:20px;padding:16px;border:1.5px solid var(--pink-mid);margin-bottom:12px;box-shadow:0 4px 16px rgba(244,114,182,.07)}
+.stat-card-title{font-size:11px;font-weight:800;color:var(--text-muted);text-transform:uppercase;letter-spacing:.6px;margin-bottom:12px}
+.mood-bars{display:flex;flex-direction:column;gap:9px}
+.mood-bar-row{display:flex;align-items:center;gap:8px}
+.mood-bar-label{font-size:13px;font-weight:700;width:50px;color:var(--text-sub)}
+.mood-bar-track{flex:1;height:10px;background:var(--pink-light);border-radius:5px;overflow:hidden}
+.mood-bar-fill{height:100%;border-radius:5px;transition:width 1.2s cubic-bezier(.34,1.56,.64,1)}
+.mood-bar-count{font-size:12px;color:var(--text-muted);font-weight:700;min-width:20px;text-align:right}
+.streak-row{display:flex;gap:10px}
+.streak-box{flex:1;background:linear-gradient(135deg,var(--pink-light),var(--purple-light));border-radius:14px;padding:14px;text-align:center}
+.streak-num{font-family:'Ma Shan Zheng',cursive;font-size:36px;color:var(--pink);line-height:1}
+.streak-lbl{font-size:11px;color:var(--text-muted);font-weight:700;margin-top:4px}
+.recent-moods{display:flex;gap:6px;flex-wrap:wrap}
+.mood-tag{padding:5px 14px;border-radius:50px;font-size:12px;font-weight:700}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="hdr">
+    <div class="hdr-logo">夸夸<span>日记本</span> 🎀</div>
+    <div class="tab-bar">
+      <button class="tab active" onclick="switchTab('chat', this)">聊天</button>
+      <button class="tab" onclick="switchTab('diary', this)">日记</button>
+      <button class="tab" onclick="switchTab('stats', this)">情绪</button>
+    </div>
+  </div>
+  <div class="page active" id="page-chat">
+    <div class="progress-bar">
+      <div class="prog-track"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
+      <div class="prog-label" id="prog-label">开始聊天 ✨</div>
+    </div>
+    <div class="chat-wrap" id="chat-wrap"></div>
+    <button class="save-btn" id="save-btn" onclick="saveDiary()">📖 生成今天的日记！</button>
+    <button class="new-chat-btn" id="new-chat-btn" onclick="resetChat()">＋ 开始新的一次聊天</button>
+    <div class="input-area">
+      <textarea class="input-box" id="input-box" placeholder="跟我说说今天发生了啥～" rows="1"
+        onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+      <button class="send-btn" onclick="sendMessage()">
+        <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+      </button>
+    </div>
+  </div>
+  <div class="page" id="page-diary">
+    <div class="diary-page">
+      <div class="cal-header">
+        <button class="cal-nav" onclick="changeMonth(-1)">‹</button>
+        <div class="cal-title" id="cal-title"></div>
+        <button class="cal-nav" onclick="changeMonth(1)">›</button>
+      </div>
+      <div class="cal-grid" id="cal-grid"></div>
+      <div id="diary-content"></div>
+    </div>
+  </div>
+  <div class="page" id="page-stats">
+    <div class="stats-page" id="stats-inner"></div>
+  </div>
+</div>
+
+<script>
+const DIARY_KEY = 'kuakua_diaries_v2';
+let diaries = JSON.parse(localStorage.getItem(DIARY_KEY) || '{}');
+let messages = [];
+let isTyping = false;
+let turnCount = 0;
+let readyToSave = false;
+let lastMood = '平静';
+let calYear, calMonth, selectedDate;
+
+function saveDiaries() { localStorage.setItem(DIARY_KEY, JSON.stringify(diaries)); }
+
+const SYSTEM = `你是"夸夸"，一个超元气的少女风情感陪伴AI，是用户的专属树洞和日记小助手。
+
+【人设】
+- 说话风格：活泼可爱、网络用语、适当emoji，但不滥用。句子轻盈有温度。
+- 核心能力：善于倾听、超强共情、用创意夸夸体让用户开心
+- 禁止：说教、心灵鸡汤、说"作为AI"
+
+【对话三阶段】你要在对话中自然推进：
+阶段1（自然破冰）：轻松打招呼，问今天怎么样，让用户随意聊
+阶段2（定向引导）：引导用户讲清楚：事件、情绪感受、内心想法（不要像问卷，要自然聊天）
+阶段3（收尾确认）：当你判断已经了解事件+情绪+想法三个维度后，自然说出想帮用户写下来，让用户确认
+
+【日记生成时机——最重要！】
+判断"信息收集完整"的标准：
+✅ 知道发生了什么事（事件）
+✅ 知道用户的情绪状态（开心/难过/焦虑/平静等）
+✅ 知道用户对这件事的感受或想法
+满足以上3点后，下一条消息必须在末尾加上特殊标记：[READY_TO_SAVE]
+不满足时，继续自然对话引导。不要过早触发，至少要聊4-5轮。
+
+【情绪标记】每条回复开头加（用户看不到）：[MOOD:开心/难过/焦虑/平静/感动/委屈/兴奋/疲惫]
+
+【夸夸体示例】
+- "天哪你今天也太厉害了吧！！用爱发电还能发出这种光芒，我的宝真的是行走的小太阳✨"
+- "等等！你刚才说的这件事——这哪里是普通，这根本就是满级人类才有的操作好嘛💅"
+- "哇塞你这情绪也太真实了，能感受到又累又想拼的那种劲儿，这才是我认识的你啊🌈"`;
+
+async function callAI(body) {
+  const res = await fetch('/api/chat', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  const data = await res.json();
+  if (data.error) throw new Error(typeof data.error === 'string' ? data.error : data.error.message);
+  return data.choices?.[0]?.message?.content || '';
+}
+
+async function sendMessage() {
+  const box = document.getElementById('input-box');
+  const text = box.value.trim();
+  if (!text || isTyping) return;
+  box.value = ''; box.style.height = '';
+  addBubble('user', text);
+  messages.push({ role: 'user', content: text });
+  turnCount++;
+  updateProgress();
+  await getAIReply();
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+}
+
+function autoResize(el) {
+  el.style.height = '';
+  el.style.height = Math.min(el.scrollHeight, 100) + 'px';
+}
+
+function addBubble(role, text) {
+  const wrap = document.getElementById('chat-wrap');
+  const div = document.createElement('div');
+  div.className = `msg ${role}`;
+  const display = text.replace(/\[READY_TO_SAVE\]/g, '').replace(/\[MOOD:[^\]]+\]/g, '').trim();
+  div.innerHTML = role === 'ai'
+    ? `<div class="avatar">🌸</div><div class="bubble">${display.replace(/\n/g, '<br>')}</div>`
+    : `<div class="bubble">${display.replace(/\n/g, '<br>')}</div>`;
+  wrap.appendChild(div);
+  wrap.scrollTop = wrap.scrollHeight;
+}
+
+function showTyping() {
+  const wrap = document.getElementById('chat-wrap');
+  const div = document.createElement('div');
+  div.className = 'msg ai'; div.id = 'typing-indicator';
+  div.innerHTML = `<div class="avatar">🌸</div><div class="typing"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>`;
+  wrap.appendChild(div); wrap.scrollTop = wrap.scrollHeight;
+}
+
+function hideTyping() {
+  const t = document.getElementById('typing-indicator');
+  if (t) t.remove();
+}
+
+async function getAIReply() {
+  isTyping = true; showTyping();
+  try {
+    const reply = await callAI({
+      model: 'deepseek-chat',
+      max_tokens: 800,
+      messages: [{ role: 'system', content: SYSTEM }, ...messages]
+    });
+    hideTyping();
+    addBubble('ai', reply);
+    messages.push({ role: 'assistant', content: reply });
+    const moodMatch = reply.match(/\[MOOD:([^\]]+)\]/);
+    if (moodMatch) lastMood = moodMatch[1];
+    if (reply.includes('[READY_TO_SAVE]')) {
+      readyToSave = true;
+      document.getElementById('save-btn').classList.add('show');
+    }
+    updateProgress();
+  } catch (e) {
+    hideTyping();
+    addBubble('ai', `哎呀出错了：${e.message} 🥺`);
+  }
+  isTyping = false;
+}
+
+function updateProgress() {
+  const fill = document.getElementById('prog-fill');
+  const label = document.getElementById('prog-label');
+  let pct = 0, txt = '';
+  if (turnCount === 0) { pct = 0; txt = '开始聊天 ✨'; }
+  else if (turnCount <= 2) { pct = 25; txt = '破冰中 🌱'; }
+  else if (turnCount <= 4) { pct = 50; txt = '聊开了 💬'; }
+  else if (readyToSave) { pct = 100; txt = '可以记录啦 📖'; }
+  else { pct = 75; txt = '快聊好了 🌸'; }
+  fill.style.width = pct + '%';
+  label.textContent = txt;
+}
+
+function resetChat() {
+  messages = []; turnCount = 0; readyToSave = false; lastMood = '平静';
+  document.getElementById('chat-wrap').innerHTML = '';
+  document.getElementById('save-btn').classList.remove('show');
+  document.getElementById('new-chat-btn').classList.remove('show');
+  updateProgress();
+  startGreeting();
+}
+
+async function saveDiary() {
+  const btn = document.getElementById('save-btn');
+  btn.textContent = '✍️ 正在写日记...'; btn.disabled = true;
+  const convo = messages.map(m =>
+    `${m.role === 'user' ? '用户' : '夸夸'}：${m.content.replace(/\[MOOD:[^\]]+\]/g,'').replace(/\[READY_TO_SAVE\]/g,'').trim()}`
+  ).join('\n');
+  const today = getTodayStr();
+  try {
+    const raw = await callAI({
+      model: 'deepseek-chat',
+      max_tokens: 1000,
+      messages: [{
+        role: 'user', content:
+`根据以下对话，生成一篇有温度的日记。要求：
+1. 用第一人称（"我"）写，像用户自己写的，自然真实
+2. 包含事件、情绪感受、想法，200-300字
+3. 最后写一段"夸夸的话"：用元气少女网络用语夸用户，真实有创意，50字左右
+4. 严格输出JSON（不要加代码块或其他文字）：
+{"title":"一句话标题（10字内）","body":"日记正文","kuakua":"夸夸的话","mood":"${lastMood}"}
+
+对话记录：
+${convo}`
+      }]
+    });
+    const clean = raw.replace(/```json|```/g, '').trim();
+    const diary = JSON.parse(clean);
+    diary.date = today; diary.ts = Date.now();
+    diaries[today] = diary;
+    saveDiaries();
+    btn.textContent = '✅ 日记已保存！';
+    document.getElementById('new-chat-btn').classList.add('show');
+    setTimeout(() => { switchTab('diary', document.querySelectorAll('.tab')[1]); selectDate(today); }, 1400);
+  } catch (e) {
+    btn.textContent = '😢 出错了，重试？'; btn.disabled = false;
+  }
+}
+
+function getTodayStr() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function initCalendar() {
+  const now = new Date(); calYear = now.getFullYear(); calMonth = now.getMonth();
+  renderCalendar();
+}
+
+function changeMonth(dir) {
+  calMonth += dir;
+  if (calMonth < 0) { calMonth = 11; calYear--; }
+  if (calMonth > 11) { calMonth = 0; calYear++; }
+  renderCalendar();
+}
+
+function renderCalendar() {
+  const months = ['一月','二月','三月','四月','五月','六月','七月','八月','九月','十月','十一月','十二月'];
+  document.getElementById('cal-title').textContent = `${calYear} · ${months[calMonth]}`;
+  const days = ['日','一','二','三','四','五','六'];
+  let html = days.map(d => `<div class="cal-day-label">${d}</div>`).join('');
+  const first = new Date(calYear, calMonth, 1).getDay();
+  const total = new Date(calYear, calMonth+1, 0).getDate();
+  const todayStr = getTodayStr();
+  for (let i = 0; i < first; i++) html += `<div class="cal-day empty"></div>`;
+  for (let d = 1; d <= total; d++) {
+    const ds = `${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const classes = ['cal-day', diaries[ds]?'has-entry':'', ds===todayStr?'today':'', ds===selectedDate?'selected':''].filter(Boolean).join(' ');
+    html += `<div class="${classes}" onclick="selectDate('${ds}')">${d}</div>`;
+  }
+  document.getElementById('cal-grid').innerHTML = html;
+  renderDiaryContent();
+}
+
+function selectDate(ds) { selectedDate = ds; renderCalendar(); }
+
+function renderDiaryContent() {
+  const el = document.getElementById('diary-content');
+  if (!selectedDate) { el.innerHTML = `<div class="no-entry"><div class="icon">📅</div>点击日期查看日记</div>`; return; }
+  const d = diaries[selectedDate];
+  if (!d) { el.innerHTML = `<div class="no-entry"><div class="icon">🌸</div>这天还没有日记～<br><span style="font-size:12px">去聊天页写一篇吧！</span></div>`; return; }
+  const moodColors = {'开心':'#f472b6','难过':'#818cf8','焦虑':'#fb923c','平静':'#34d399','感动':'#a78bfa','委屈':'#60a5fa','兴奋':'#f59e0b','疲惫':'#9ca3af'};
+  const mc = moodColors[d.mood] || '#f472b6';
+  el.innerHTML = `
+    <div class="diary-card">
+      <div class="diary-card-date">${selectedDate}</div>
+      <div class="diary-card-title">${d.title||'今日日记'}</div>
+      <div class="diary-card-mood" style="color:${mc};background:${mc}20">● ${d.mood||'平静'}</div>
+      <div class="diary-card-body">${(d.body||'').replace(/\n/g,'<br>')}</div>
+      <div class="diary-card-kuakua">🌟 ${d.kuakua||''}</div>
+    </div>`;
+}
+
+function renderStats() {
+  const el = document.getElementById('stats-inner');
+  const all = Object.values(diaries);
+  if (!all.length) { el.innerHTML = `<div class="no-entry" style="padding-top:60px"><div class="icon">📊</div>先去聊天写几篇日记吧～</div>`; return; }
+  const moodColors = {'开心':'#f472b6','难过':'#818cf8','焦虑':'#fb923c','平静':'#34d399','感动':'#a78bfa','委屈':'#60a5fa','兴奋':'#f59e0b','疲惫':'#9ca3af'};
+  const moodMap = {};
+  all.forEach(d => { const m = d.mood||'平静'; moodMap[m] = (moodMap[m]||0)+1; });
+  const sorted = Object.entries(moodMap).sort((a,b) => b[1]-a[1]);
+  const max = sorted[0][1];
+  let streak = 0, cur = 0;
+  const today = new Date();
+  for (let i = 0; i < 365; i++) {
+    const d = new Date(today); d.setDate(d.getDate()-i);
+    const s = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    if (diaries[s]) { cur++; streak = Math.max(streak, cur); } else if (i > 0) { cur = 0; }
+  }
+  const recent7 = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(today); d.setDate(d.getDate()-i);
+    const s = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    if (diaries[s]) recent7.push(diaries[s].mood||'平静');
+  }
+  el.innerHTML = `
+    <div class="stats-section-title">情绪小报告 🌈</div>
+    <div class="stat-card">
+      <div class="stat-card-title">记录统计</div>
+      <div class="streak-row">
+        <div class="streak-box"><div class="streak-num">${all.length}</div><div class="streak-lbl">总日记数</div></div>
+        <div class="streak-box"><div class="streak-num">${streak}</div><div class="streak-lbl">最长连续天</div></div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-card-title">情绪分布</div>
+      <div class="mood-bars">${sorted.map(([m,c]) => `
+        <div class="mood-bar-row">
+          <div class="mood-bar-label">${m}</div>
+          <div class="mood-bar-track"><div class="mood-bar-fill" style="width:0%;background:${moodColors[m]||'#f472b6'}" data-pct="${(c/max*100).toFixed(0)}"></div></div>
+          <div class="mood-bar-count">${c}</div>
+        </div>`).join('')}
+      </div>
+    </div>
+    ${recent7.length ? `<div class="stat-card">
+      <div class="stat-card-title">最近7天心情</div>
+      <div class="recent-moods">${recent7.map(m => `<div class="mood-tag" style="background:${moodColors[m]||'#f472b6'}20;color:${moodColors[m]||'#f472b6'}">${m}</div>`).join('')}</div>
+    </div>` : ''}`;
+  setTimeout(() => { document.querySelectorAll('.mood-bar-fill').forEach(b => { b.style.width = b.dataset.pct + '%'; }); }, 100);
+}
+
+function switchTab(tab, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-'+tab).classList.add('active');
+  if (btn) btn.classList.add('active');
+  if (tab === 'diary') renderCalendar();
+  if (tab === 'stats') renderStats();
+}
+
+async function startGreeting() {
+  await new Promise(r => setTimeout(r, 500));
+  showTyping();
+  await new Promise(r => setTimeout(r, 1000));
+  hideTyping();
+  const greetings = [
+    '哎嘿！你来啦～今天过得怎么样？有没有什么想跟我说说的 🌸',
+    '哇你终于来了！今天有什么开心的或者不开心的事吗？说来听听～ 🌈',
+    '嗨嗨！今天的你怎么样？不管好的坏的都可以跟我聊哦 💬'
+  ];
+  const g = greetings[Math.floor(Math.random() * greetings.length)];
+  addBubble('ai', g);
+  messages.push({ role: 'assistant', content: g });
+}
+
+initCalendar();
+startGreeting();
+</script>
+</body>
+</html>
